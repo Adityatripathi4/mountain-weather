@@ -1,0 +1,65 @@
+name: Update mountain weather
+
+on:
+  schedule:
+    # 06:17, 12:17, 18:17 and 00:17 in Berlin (winter time)
+    - cron: "17 5,11,17,23 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write # save each update in data/
+  pages: write # publish the page
+  id-token: write # required by deploy-pages
+
+concurrency:
+  group: update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # Sets updated=false after the stop date. Then every step below is skipped.
+      - name: Fetch, judge and save
+        id: update
+        run: python3 tracker.py update
+
+      - name: Keep this update in the repository
+        if: steps.update.outputs.updated == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          git commit --quiet --message "Weather update $(date -u +'%Y-%m-%d %H:%M') UTC"
+          git pull --quiet --rebase
+          git push --quiet
+
+      - name: Put the page together
+        if: steps.update.outputs.updated == 'true'
+        run: |
+          mkdir _site
+          cp -r index.html data _site/
+
+      - name: Upload the page
+        if: steps.update.outputs.updated == 'true'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+      - name: Publish the page
+        id: deploy
+        if: steps.update.outputs.updated == 'true'
+        uses: actions/deploy-pages@v5
+
+      # Last, so that a tap opens the new page. Still sent if publishing failed.
+      - name: Send the push
+        if: ${{ !cancelled() && steps.update.outputs.updated == 'true' }}
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: python3 tracker.py notify

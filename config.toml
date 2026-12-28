@@ -1,0 +1,102 @@
+# Every time, place and limit lives in this file.
+# Times are local time in the zone below.
+
+timezone = "Europe/Berlin"
+stop_at = 2027-01-05T20:00:00     # no updates and no messages after this
+stale_after_hours = 8             # the page warns when the data is older than this
+page_url = ""                     # empty means https://<owner>.github.io/<repo>/
+
+# ---------------------------------------------------------------- limits
+# These are my own planning limits. The resort decides what opens.
+
+[limits.summit]
+good_wind_kmh = 30                # GOOD needs wind at or below this in every hour
+bad_wind_kmh = 40                 # BAD if wind goes above this in any hour
+# The top counts as in cloud in an hour when any one of these is reached.
+# GOOD needs every hour out of cloud. BAD if more than half the hours are in cloud.
+cloud_cover_pct = 50              # cloud cover at about 3,000 m (700 hPa)
+humidity_pct = 95                 # humidity at about 3,000 m (700 hPa)
+snow_cm_per_hour = 0.1            # snow falling on the summit
+
+[limits.slope]
+bad_gust_kmh = 60                 # BAD above this
+bad_rain_mm = 0.2                 # BAD from this much rain in the window
+heavy_snow_cm_per_hour = 1.0      # BAD from this much snow in any hour ...
+heavy_snow_cm_total = 5.0         # ... or this much in the whole window
+light_snow_cm_total = 0.2         # MAYBE from this much in the whole window
+poor_visibility_m = 1000          # MAYBE below this
+# ECMWF and ICON do not forecast visibility. For them the slope counts as poor
+# visibility when the cloud cover at slope height (850 hPa) reaches this.
+cloud_at_slope_pct = 50
+cold_feels_like_c = -15           # MAYBE below this
+
+# ---------------------------------------------------------------- windows
+
+[[windows]]
+id = "mon_summit"
+place = "summit"
+title = "Zugspitze summit"
+short = "summit"
+start = 2027-01-04T08:30:00
+end = 2027-01-04T11:00:00
+
+[[windows]]
+id = "mon_lesson"
+place = "slope"
+title = "Lesson in Garmisch-Classic"
+short = "lesson"
+start = 2027-01-04T13:00:00
+end = 2027-01-04T16:00:00
+
+[[windows]]
+id = "tue_summit"
+place = "summit"
+title = "Zugspitze summit"
+short = "summit"
+start = 2027-01-05T08:30:00
+end = 2027-01-05T14:00:00
+
+[[windows]]
+id = "tue_practice"
+place = "slope"
+title = "Practice in Garmisch-Classic"
+short = "practice"
+start = 2027-01-05T09:00:00
+end = 2027-01-05T16:00:00
+
+# ---------------------------------------------------------------- sources
+
+[models]                          # ids from https://open-meteo.com/en/docs
+ecmwf = "ecmwf_ifs025"
+icon = "dwd_icon_seamless"
+gfs = "ncep_gfs_seamless"
+
+[places.summit]
+latitude = 47.4211
+longitude = 10.9853
+elevation = 2962
+
+[places.slope]
+latitude = 47.47
+longitude = 11.08
+elevation = 1300
+
+[station]                         # the reading must really come from the summit
+name = "Zugspitze"
+dwd_station_id = "05792"
+height_m = 2960
+height_tolerance_m = 40
+max_distance_m = 5000
+
+[lifts]
+url = "https://zugspitze.de/anlagen"
+
+[[lifts.areas]]
+id = "zugspitze"
+title = "Zugspitze"
+show = { "Seilbahn Zugspitze" = "Cable car to the summit", "Zahnradbahn" = "Cog railway", "Gletscherbahn" = "Glacier cable car" }
+
+[[lifts.areas]]
+id = "garmisch-classic"
+title = "Garmisch-Classic"
+show = { "Hausbergbahn" = "Hausberg gondola", "Übungslift" = "Practice lift", "Zauberteppich Kinderland" = "Kinderland magic carpet" }

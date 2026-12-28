@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<title>Zugspitze trip weather</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2317344b'/%3E%3Cpath d='M4 24 13 10l5 7 3-4 7 11z' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+:root {
+  --plane: #eef2f5; --card: #ffffff; --ink: #191919; --ink-2: #59636d; --line: #e1e6ea; --axis: #bcc4cb;
+  --head: #17344b; --head-ink: #ffffff; --head-ink-2: #c5d4e0; --link: #1b64be; --band: rgba(23, 52, 75, .07);
+  --s-ecmwf: #257de0; --s-icon: #f47230; --s-gfs: #00b894;
+  --good: #0aac23; --maybe: #fbb315; --bad: #dc3c3d;
+  --good-bg: #e0f5e4; --good-ink: #005c0d; --maybe-bg: #ffefc8; --maybe-ink: #634400; --bad-bg: #fde4e4; --bad-ink: #9c1719;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --plane: #0b0d0f; --card: #191919; --ink: #efefef; --ink-2: #a3abb3; --line: #2c3034; --axis: #4a5056;
+    --head: #12283a; --head-ink: #ffffff; --head-ink-2: #b5c6d4; --link: #84b9f3; --band: rgba(255, 255, 255, .08);
+    --s-ecmwf: #338ced; --s-icon: #e76624; --s-gfs: #00a888;
+    --good-bg: #11341a; --good-ink: #83de8d; --maybe-bg: #3d2f08; --maybe-ink: #ffd36b; --bad-bg: #451b1c; --bad-ink: #ffa5a5;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--plane); color: var(--ink); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-text-size-adjust: 100%; }
+h1, h2, h3, p, ul, dl, dd, figure { margin: 0; }
+a { color: var(--link); }
+.wrap { max-width: 760px; margin: 0 auto; padding: 0 16px; }
+
+header { display: flow-root; background: var(--head); color: var(--head-ink); }
+header .wrap { padding-top: 18px; padding-bottom: 14px; }
+.place { font-size: 13.5px; color: var(--head-ink-2); }
+h1 { margin-top: 8px; font-size: 30px; line-height: 1.14; font-weight: 700; letter-spacing: -.01em; text-wrap: balance; }
+.why { margin-top: 8px; font-size: 17px; }
+.stamp { margin-top: 14px; font-size: 14px; color: var(--head-ink-2); }
+.stamp b { color: var(--head-ink); font-weight: 600; }
+.changes { margin: 6px 0 0; padding: 0 0 0 18px; font-size: 15px; }
+.changes li::first-letter { text-transform: uppercase; }
+.changes li + li { margin-top: 2px; }
+.ridge { display: block; width: 100%; height: 46px; margin-bottom: -1px; }
+.ridge path { fill: var(--plane); }
+
+.alert { margin-top: 4px; padding: 12px 14px; border-radius: 12px; background: var(--maybe-bg); color: var(--maybe-ink); font-size: 15px; }
+.alert b { display: block; }
+.alert ul { padding-left: 18px; }
+.alert.calm { background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+
+section { margin-top: 30px; }
+body:not(.ready) section { display: none; }
+#alerts:empty + section { margin-top: 12px; }
+h2 { font-size: 21px; line-height: 1.25; font-weight: 650; }
+.note { margin-top: 4px; color: var(--ink-2); font-size: 14.5px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 12px; }
+.grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 12px; }
+
+.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.top p { font-size: 14px; color: var(--ink-2); }
+h3 { font-size: 17px; line-height: 1.3; font-weight: 650; }
+.badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px 4px 8px; border-radius: 99px; font-size: 14px; font-weight: 700; white-space: nowrap; }
+.badge svg { width: 14px; height: 14px; }
+.good { background: var(--good-bg); color: var(--good-ink); }
+.maybe { background: var(--maybe-bg); color: var(--maybe-ink); }
+.bad { background: var(--bad-bg); color: var(--bad-ink); }
+.none { background: var(--band); color: var(--ink-2); font-weight: 600; }
+.reason { margin-top: 8px; font-size: 15px; }
+.over { opacity: .62; }
+
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.models { margin-top: 10px; font-size: 13px; }
+.models th, .models td { padding: 6px 0 6px 5px; text-align: right; border-top: 1px solid var(--line); font-weight: 400; vertical-align: middle; }
+.models thead th { border-top: 0; padding-top: 0; color: var(--ink-2); font-size: 12px; line-height: 1.2; vertical-align: bottom; }
+.models th:first-child { padding-left: 0; text-align: left; white-space: nowrap; }
+.models td.late { text-align: left; color: var(--ink-2); }
+.models .mark { white-space: nowrap; font-weight: 650; font-size: 12px; }
+.models .mark svg { width: 11px; height: 11px; margin-right: 3px; vertical-align: -1px; }
+.models .mark.is-good { color: var(--good-ink); } .models .mark.is-maybe { color: var(--maybe-ink); } .models .mark.is-bad { color: var(--bad-ink); }
+.models.short .mark svg { width: 13px; height: 13px; margin: 0; }
+.sr, .models.short .mark span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.models .span th, .models .span td { font-weight: 600; font-size: 12.5px; white-space: nowrap; }
+.models .key { width: 7px; height: 7px; border-radius: 50%; margin-right: 4px; vertical-align: 1px; }
+.models small { display: block; color: var(--ink-2); font-size: 11.5px; }
+
+.key { display: inline-block; width: 12px; height: 3px; border-radius: 2px; margin-right: 5px; vertical-align: 3px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--ink-2); }
+.legend i { display: inline-block; vertical-align: -1px; margin-right: 5px; }
+.legend .dash { width: 16px; height: 0; border-top: 1.5px dashed var(--ink-2); vertical-align: 4px; }
+.legend .band { width: 12px; height: 12px; border-radius: 2px; background: var(--band); outline: 1px solid var(--line); }
+.legend .bar { width: 6px; border-radius: 2px 2px 0 0; vertical-align: baseline; }
+
+figure { position: relative; }
+.chart { display: block; width: 100%; margin-top: 8px; touch-action: pan-y; outline: none; }
+.chart:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; border-radius: 6px; }
+.chart text { font-size: 11.5px; fill: var(--ink-2); font-variant-numeric: tabular-nums; }
+.chart text.strong { fill: var(--ink); font-weight: 650; }
+.chart text.name { fill: var(--ink); font-weight: 600; paint-order: stroke; stroke: var(--card); stroke-width: 4px; stroke-linejoin: round; }
+.chart .gridline { stroke: var(--line); } .chart .axis { stroke: var(--axis); }
+.chart .limit { stroke: var(--ink-2); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.chart .line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart .dot { stroke: var(--card); stroke-width: 2; }
+.chart .cross { stroke: var(--ink-2); }
+.tip { position: absolute; z-index: 2; pointer-events: none; min-width: 118px; padding: 8px 10px; border-radius: 8px; background: var(--card); border: 1px solid var(--axis); box-shadow: 0 4px 14px rgba(0, 0, 0, .16); font-size: 13px; line-height: 1.4; }
+.tip p { color: var(--ink-2); white-space: nowrap; }
+.tip b { color: var(--ink); }
+
+.switch { display: flex; margin: 12px 0 0; padding: 3px; border: 0; border-radius: 10px; background: var(--band); }
+.switch label { flex: 1; position: relative; text-align: center; font-size: 14.5px; }
+.switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.switch span { display: block; padding: 8px 4px; border-radius: 8px; }
+.switch input:checked + span { background: var(--card); font-weight: 650; box-shadow: 0 1px 3px rgba(0, 0, 0, .14); }
+.switch input:focus-visible + span { outline: 2px solid var(--link); }
+
+details { margin-top: 12px; font-size: 14.5px; }
+summary { cursor: pointer; color: var(--link); padding: 4px 0; }
+details ul { padding-left: 18px; }
+details h3 { margin-top: 10px; font-size: 15px; }
+.data { margin-top: 6px; font-size: 13px; }
+.data caption { text-align: left; font-weight: 650; padding: 10px 0 4px; }
+.data th, .data td { padding: 4px 6px 4px 0; text-align: left; border-top: 1px solid var(--line); font-weight: 400; }
+.scroll { max-height: 340px; overflow: auto; }
+
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 12px; margin-top: 12px; }
+.stats dt { font-size: 13.5px; color: var(--ink-2); }
+.stats dd { font-size: 23px; line-height: 1.2; font-weight: 650; }
+.stats small { display: block; font-size: 13.5px; font-weight: 400; color: var(--ink-2); line-height: 1.35; }
+.lifts { list-style: none; padding: 0; margin-top: 8px; font-size: 15px; }
+.lifts li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid var(--line); }
+.lifts small { display: block; color: var(--ink-2); font-size: 13px; }
+.lifts .mark { text-align: right; white-space: nowrap; font-weight: 650; }
+.lifts .mark svg { width: 12px; height: 12px; margin-right: 4px; vertical-align: -1px; }
+.area { display: flex; justify-content: space-between; margin-top: 14px; font-weight: 650; }
+
+footer { margin: 34px 0 40px; font-size: 14.5px; color: var(--ink-2); }
+footer h2 { color: var(--ink); }
+footer ul { margin-top: 8px; padding-left: 18px; }
+footer li + li { margin-top: 5px; }
+@media (min-width: 720px) { h1 { font-size: 38px; } .grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); } .card { padding: 16px; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-good" viewBox="0 0 14 14"><path d="M2 7.6 5.6 11 12 3.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-maybe" viewBox="0 0 14 14"><path d="M1.8 8.6c1.7-3.4 3.6-3.4 5.2-1.6s3.5 1.8 5.2-1.6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-bad" viewBox="0 0 14 14"><path d="M3 3l8 8M11 3l-8 8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+</svg>
+
+<header>
+  <div class="wrap">
+    <p class="place">Zugspitze and Garmisch-Classic, 4–5 January 2027</p>
+    <h1 id="advice">Loading the latest update</h1>
+    <p class="why" id="why"></p>
+    <p class="stamp" id="stamp"></p>
+    <ul class="changes" id="changes"></ul>
+  </div>
+  <svg class="ridge" viewBox="0 0 390 46" preserveAspectRatio="none" aria-hidden="true"><path d="M0 46V34l22-5 18 4 21-15 13 9 17-22 16 20 14 4 20-8 17 6 24-11 16 5 24-12 19 5 21-13 9 3 11 15 16 4 18 9 24-3 29 8 21-2v11z"/></svg>
+</header>
+
+<main class="wrap">
+  <div id="alerts" role="status"></div>
+
+  <section aria-labelledby="h-windows">
+    <h2 id="h-windows">The four windows</h2>
+    <p class="note">These are my own planning limits. The resort decides what opens.</p>
+    <div class="grid two" id="windows"></div>
+    <p class="note" style="margin-top:10px">Highest wind or gust, lowest feels-like and total snow in the window. Cloud is the share of the time the top is in cloud, or the average sky cover in Garmisch-Classic.</p>
+    <details><summary>How GOOD, MAYBE and BAD are decided</summary><div id="limits"></div></details>
+  </section>
+
+  <section aria-labelledby="h-wind">
+    <h2 id="h-wind">Summit wind, hour by hour</h2>
+    <p class="note">Forecast at about 3,000 m, in km/h</p>
+    <div class="card" style="margin-top:12px">
+      <div class="legend" id="wind-legend"></div>
+      <figure id="wind"></figure>
+      <details><summary>Show as a table</summary><div class="scroll" id="wind-table"></div></details>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-trend">
+    <h2 id="h-trend">How the forecast changed</h2>
+    <p class="note" id="trend-note"></p>
+    <fieldset class="switch" id="metric"><legend class="sr">Value to show</legend>
+      <label><input type="radio" name="metric" value="wind" checked><span>Wind</span></label>
+      <label><input type="radio" name="metric" value="feels"><span>Feels-like</span></label>
+      <label><input type="radio" name="metric" value="snow"><span>Snow</span></label>
+    </fieldset>
+    <div class="legend" id="trend-legend" style="margin-top:12px"></div>
+    <div class="grid two" id="trend"></div>
+    <details><summary>Show as a table</summary><div class="scroll" id="trend-table"></div></details>
+  </section>
+
+  <section aria-labelledby="h-now">
+    <h2 id="h-now">Right now, not a forecast</h2>
+    <p class="note">Measured on the summit and reported by the resort at the last update.</p>
+    <div class="grid two" id="now"></div>
+  </section>
+
+  <footer>
+    <h2>Sources</h2>
+    <ul>
+      <li>Forecasts: <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), from the models ECMWF IFS, DWD ICON and NOAA GFS</li>
+      <li>Summit measurements: <a href="https://www.dwd.de/">Deutscher Wetterdienst (DWD)</a>, read through <a href="https://brightsky.dev/">Bright Sky</a></li>
+      <li>Lift status: <a href="https://zugspitze.de/anlagen">zugspitze.de</a></li>
+    </ul>
+  </footer>
+</main>
+
+<script>
+'use strict';
+const TZ = 'Europe/Berlin';
+const HOUR = 36e5;
+const METRICS = {wind: 'km/h', feels: '°C', snow: 'cm'};
+let D = null, metric = 'wind', loadedAt = 0;
+
+// ---------------------------------------------------------------- helpers
+const $ = id => document.getElementById(id);
+const make = (node, attrs, kids) => {
+  for (const [k, v] of Object.entries(attrs || {})) if (v != null) node.setAttribute(k, v);
+  node.append(...kids.filter(k => k != null));
+  return node;
+};
+const h = (tag, attrs, ...kids) => make(document.createElement(tag), attrs, kids);
+const s = (tag, attrs, ...kids) => make(document.createElementNS('http://www.w3.org/2000/svg', tag), attrs, kids);
+const parts = (iso, zone = TZ) => Object.fromEntries(new Intl.DateTimeFormat('en-GB', {timeZone: zone, weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}).formatToParts(new Date(iso)).map(p => [p.type, p.value]));
+const clock = iso => { const p = parts(iso); return `${p.hour}:${p.minute}`; };
+const day = iso => { const p = parts(iso); return `${p.weekday} ${p.day} ${p.month}`; };
+const num = v => v == null ? '–' : String(v).replace('-', '−');
+const glue = text => text.replace(/(\d) (?=km\/h|cm|mm|m\b|°C)/g, '$1\u00a0');  // keep numbers and units on one line
+const names = () => Object.keys(D.windows[0].models);
+const color = name => `var(--s-${name})`;
+const icon = verdict => s('svg', {'aria-hidden': 'true'}, s('use', {href: `#i-${verdict.toLowerCase()}`}));
+const key = name => h('span', {class: 'key', style: `background:${color(name)}`});
+
+function age(iso) {
+  const min = Math.max(0, Math.round((Date.now() - new Date(iso)) / 6e4));
+  if (min < 2) return 'just now';
+  if (min < 100) return `${min} min ago`;
+  const hours = Math.round(min / 60);
+  return hours < 48 ? `${hours} h ago` : `${Math.round(hours / 24)} days ago`;
+}
+function span([low, high]) {
+  if (low === high) return num(low);
+  return low < 0 ? `${num(low)}…${num(high)}` : `${low}–${high}`;
+}
+function badge(verdict, text) {
+  return verdict ? h('span', {class: `badge ${verdict.toLowerCase()}`}, icon(verdict), text || verdict) : h('span', {class: 'badge none'}, text || 'not out yet');
+}
+
+// ---------------------------------------------------------------- top of the page
+function drawHead() {
+  $('advice').textContent = D.recommendation.text;
+  $('why').textContent = D.recommendation.why;
+  $('stamp').replaceChildren('Updated ', h('b', {}, `${day(D.updated_at)}, ${clock(D.updated_at)}`), ` (${age(D.updated_at)})`, D.previous_at ? `. Since ${clock(D.previous_at)}:` : '');
+  $('changes').replaceChildren(...D.changes.map(text => h('li', {}, glue(text))));
+}
+
+function drawAlerts() {
+  const box = $('alerts'), ended = Date.now() >= new Date(D.stop_at);
+  box.replaceChildren();
+  if (ended) {
+    box.append(h('p', {class: 'alert calm'}, `Updates stopped on ${day(D.stop_at)} at ${clock(D.stop_at)}, as planned. This is the last one.`));
+    return;
+  }
+  const old = Date.now() - new Date(D.updated_at) > D.stale_after_hours * HOUR;
+  if (old) box.append(h('p', {class: 'alert'}, h('b', {}, `This data is old: ${age(D.updated_at)}`), `A new update should arrive every 6 hours. Check the sources below before you decide.`));
+  const failed = Object.entries(D.sources).filter(([, x]) => !x.ok);
+  if (failed.length) {
+    box.append(h('div', {class: 'alert', style: old ? 'margin-top:8px' : null}, h('b', {}, 'Some sources failed at the last update'), h('ul', {}, ...failed.map(([id, x]) =>
+      h('li', {}, `${x.name}: ${x.error}. `, id === 'lifts' ? 'Shown as unknown below.' : x.data ? `Still showing the values from ${day(x.fetched_at)}, ${clock(x.fetched_at)} (${age(x.fetched_at)}).` : 'There are no earlier values to show.')))));
+  }
+}
+
+// ---------------------------------------------------------------- the four windows
+function drawWindows() {
+  $('windows').replaceChildren(...D.windows.map(w => {
+    const head = h('tr', {}, h('th', {scope: 'col'}, h('span', {class: 'sr'}, 'Model')),
+      ...[[w.place === 'summit' ? 'Wind' : 'Gusts', 'km/h'], ['Feels', '°C'], ['Snow', 'cm'], ['Cloud', '%']].map(([a, b]) => h('th', {scope: 'col'}, a, h('small', {}, b))),
+      h('th', {scope: 'col'}, h('span', {class: 'sr'}, 'Verdict')));
+    const rows = names().map(name => {
+      const m = w.models[name], source = D.sources[name];
+      const label = h('th', {scope: 'row'}, key(name), name.toUpperCase(), !source.ok && source.data ? h('small', {}, `from ${clock(source.fetched_at)}`) : null);
+      if (m.status !== 'ok') return h('tr', {}, label, h('td', {class: 'late', colspan: 5}, m.status));
+      return h('tr', {}, label, ...['wind', 'feels', 'snow', 'cloud'].map(k => h('td', {}, num(m[k]))),
+        h('td', {class: `mark is-${m.verdict.toLowerCase()}`}, icon(m.verdict), h('span', {}, m.verdict)));
+    });
+    if (w.agree != null) rows.push(h('tr', {class: 'span'}, h('th', {scope: 'row'}, 'Range'), ...['wind', 'feels', 'snow', 'cloud'].map(k => h('td', {}, span(w.range[k]))), h('td', {}, '')));
+    return h('article', {class: `card${w.over ? ' over' : ''}`},
+      h('div', {class: 'top'}, h('div', {}, h('p', {}, `${day(w.start)}, ${clock(w.start)}–${clock(w.end)}`), h('h3', {}, w.title)), badge(w.verdict, w.over ? `over${w.verdict ? `, was ${w.verdict}` : ''}` : null)),
+      h('p', {class: 'reason'}, glue(w.reason)),
+      h('table', {class: 'models'}, h('thead', {}, head), h('tbody', {}, ...rows)));
+  }));
+  // On narrow phones the verdict word gives way to its icon. All four tables switch together.
+  const tables = [...$('windows').querySelectorAll('table')];
+  if (tables.some(t => t.offsetWidth > t.previousElementSibling.offsetWidth)) tables.forEach(t => t.classList.add('short'));
+}
+
+function drawLimits() {
+  const a = D.limits.summit, b = D.limits.slope;
+  const list = items => h('ul', {}, ...items.map(([v, text]) => h('li', {}, v ? h('b', {}, `${v}: `) : null, text)));
+  $('limits').replaceChildren(
+    h('p', {}, 'Each model is judged on its own. If they give different verdicts, the window is MAYBE.'),
+    h('h3', {}, 'Zugspitze summit'),
+    list([['GOOD', `wind stays at ${a.good_wind_kmh} km/h or less and the top is out of cloud`],
+      ['BAD', `wind above ${a.bad_wind_kmh} km/h, or the top in cloud for more than half of the window`],
+      ['MAYBE', 'anything in between'],
+      [null, `The top counts as in cloud when cloud cover at about 3,000 m reaches ${a.cloud_cover_pct} %, humidity there reaches ${a.humidity_pct} %, or at least ${a.snow_cm_per_hour} cm of snow falls in an hour`]]),
+    h('h3', {}, 'Garmisch-Classic'),
+    list([['BAD', `${b.bad_rain_mm} mm of rain or more, gusts above ${b.bad_gust_kmh} km/h, or heavy snow (${b.heavy_snow_cm_per_hour} cm in an hour or ${b.heavy_snow_cm_total} cm in the window)`],
+      ['MAYBE', `${b.light_snow_cm_total} cm of snow or more, visibility below ${b.poor_visibility_m} m, or feels-like below ${num(b.cold_feels_like_c)} °C`],
+      ['GOOD', 'everything else'],
+      [null, `ECMWF and ICON do not forecast visibility. For them, cloud cover of ${b.cloud_at_slope_pct} % or more at slope height counts as poor visibility`]]),
+    h('p', {style: 'margin-top:10px'}, 'Feels-like is the standard wind chill on the summit, and Open-Meteo’s apparent temperature in Garmisch-Classic.'));
+}
+
+// ---------------------------------------------------------------- charts
+// A finger never "leaves" a chart, so a tap anywhere else closes its readout.
+const readouts = new Map();
+document.addEventListener('pointerdown', e => { for (const [svg, hide] of readouts) if (!svg.contains(e.target)) hide(); });
+
+function hover(figure, svg, {count, x, index, top, bottom, content, dots}) {
+  const tip = h('div', {class: 'tip', hidden: ''}), marks = s('g', {}), cross = s('line', {class: 'cross', y1: top, y2: bottom, visibility: 'hidden'});
+  let at = null;
+  svg.append(cross, marks);
+  figure.append(tip);
+  const hide = () => { at = null; readouts.delete(svg); tip.hidden = true; marks.replaceChildren(); cross.setAttribute('visibility', 'hidden'); };
+  const show = i => {
+    at = Math.min(count - 1, Math.max(0, i));
+    readouts.set(svg, hide);
+    for (const a of ['x1', 'x2']) cross.setAttribute(a, x(at));
+    cross.setAttribute('visibility', 'visible');
+    marks.replaceChildren(...dots(at).map(d => s('circle', {class: 'dot', cx: x(at), cy: d.y, r: 5, style: `fill:${d.color}`})));
+    tip.replaceChildren(...content(at));
+    tip.hidden = false;
+    const right = x(at) + 12 + tip.offsetWidth > figure.clientWidth;
+    tip.style.left = `${Math.max(0, right ? x(at) - 12 - tip.offsetWidth : x(at) + 12)}px`;
+    tip.style.top = `${svg.offsetTop || 8}px`;
+  };
+  const track = e => show(index(e.clientX - svg.getBoundingClientRect().left));
+  svg.addEventListener('pointermove', track);
+  svg.addEventListener('pointerdown', track);
+  svg.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') hide(); });
+  svg.addEventListener('blur', hide);
+  svg.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); show(at == null ? 0 : at + (e.key === 'ArrowRight' ? 1 : -1)); }
+    if (e.key === 'Escape') hide();
+  });
+}
+// A line that breaks where a value is missing. Lone points become dots.
+function lines(values, x, y, name) {
+  const runs = [];
+  values.forEach((v, i) => { if (v == null) return; if (i && values[i - 1] != null) runs[runs.length - 1].push(i); else runs.push([i]); });
+  return runs.map(run => run.length > 1
+    ? s('path', {class: 'line', d: 'M' + run.map(i => `${x(i).toFixed(1)} ${y(values[i]).toFixed(1)}`).join('L'), style: `stroke:${color(name)}`})
+    : s('circle', {class: 'dot', cx: x(run[0]), cy: y(values[run[0]]), r: 4, style: `fill:${color(name)}`}));
+}
+const tipRow = (name, value) => h('p', {}, name ? key(name) : null, h('b', {}, value), name ? ` ${name.toUpperCase()}` : null);
+const localDay = text => { const p = parts(text + 'Z', 'UTC'); return `${p.weekday} ${p.day} ${p.month}`; };
+
+function drawWind() {
+  const figure = $('wind'), W = figure.clientWidth, H = 236, L = 26, R = 8, T = 10, B = 36, hours = D.hours, n = hours.length;
+  const limits = [D.limits.summit.good_wind_kmh, D.limits.summit.bad_wind_kmh];
+  const series = names().map(name => ({name, values: D.sources[name].data ? D.sources[name].data.summit.wind : hours.map(() => null)}));
+  const peak = Math.max(60, ...series.flatMap(l => l.values.filter(v => v != null)));
+  const top = Math.ceil(peak / 10) * 10;
+  const x = i => L + i / (n - 1) * (W - L - R), y = v => H - B - v / top * (H - T - B);
+  const spot = iso => (new Date(iso.slice(0, 16) + 'Z') - new Date(hours[0] + 'Z')) / HOUR;
+  const svg = s('svg', {class: 'chart', viewBox: `0 0 ${W} ${H}`, height: H, tabindex: 0, role: 'img', 'aria-label': 'Line chart of the hourly summit wind forecast on both days, one line per model. The same values are in the table below.'});
+  for (const w of D.windows.filter(w => w.place === 'summit')) svg.append(s('rect', {x: x(spot(w.start)), width: x(spot(w.end)) - x(spot(w.start)), y: T, height: H - T - B, style: 'fill:var(--band)'}));
+  for (let v = 0; v <= top; v += 20) if (!limits.includes(v)) svg.append(s('line', {class: v ? 'gridline' : 'axis', x1: L, x2: W - R, y1: y(v), y2: y(v)}), s('text', {x: L - 6, y: y(v) + 4, 'text-anchor': 'end'}, String(v)));
+  for (const v of limits) svg.append(s('line', {class: 'limit', x1: L, x2: W - R, y1: y(v), y2: y(v)}), s('text', {class: 'strong', x: L - 6, y: y(v) + 4, 'text-anchor': 'end'}, String(v)));
+  for (let i = 0; i < n; i += 6) svg.append(s('text', {x: x(i), y: H - B + 15, 'text-anchor': i ? 'middle' : 'start'}, hours[i].slice(11, 13)));
+  for (let d = 0; d < n / 24; d++) {
+    svg.append(s('text', {class: 'strong', x: x(d * 24 + 11.5), y: H - 5, 'text-anchor': 'middle'}, localDay(hours[d * 24])));
+    if (d) svg.append(s('line', {class: 'axis', x1: x(d * 24), x2: x(d * 24), y1: T, y2: H - B}));
+  }
+  for (const {name, values} of series) svg.append(...lines(values, x, y, name));
+  // Name each line at its end, unless the name would cover another name or end dot.
+  const taken = [], ends = series.map(l => l.values.findLastIndex(v => v != null)).map((i, k) => i < 0 ? null : [x(i), y(series[k].values[i])]);
+  for (const [k, {name}] of series.entries()) {
+    if (!ends[k]) continue;
+    const [cx, cy] = ends[k], atEnd = cx > W - 60, label = [atEnd ? cx : cx + 8, cy < T + 16 ? cy + 17 : cy - 8];
+    svg.append(s('circle', {class: 'dot', cx, cy, r: 4, style: `fill:${color(name)}`}));
+    if (taken.some(t => Math.abs(t[0] - label[0]) < 60 && Math.abs(t[1] - label[1]) < 13)) continue;
+    if (ends.some((e, i) => e && i !== k && Math.abs(e[0] - label[0]) < 50 && Math.abs(e[1] - label[1] + 4) < 10)) continue;
+    taken.push(label);
+    svg.append(s('text', {class: 'name', x: label[0], y: label[1], 'text-anchor': atEnd ? 'end' : 'start'}, name.toUpperCase()));
+  }
+  figure.replaceChildren(svg);
+  hover(figure, svg, {
+    count: n, x, top: T, bottom: H - B,
+    index: px => Math.round((px - L) / (W - L - R) * (n - 1)),
+    dots: i => series.filter(l => l.values[i] != null).map(l => ({y: y(l.values[i]), color: color(l.name)})),
+    content: i => [h('p', {}, `${localDay(hours[i]).slice(0, 3)} ${hours[i].slice(11)}`), ...series.map(l => tipRow(l.name, l.values[i] == null ? 'not out yet' : `${Math.round(l.values[i])} km/h`)), h('p', {}, `Limits ${limits.join(' and ')} km/h`)],
+  });
+  $('wind-legend').replaceChildren(...series.map(({name, values}) => {
+    const last = values.findLastIndex(v => v != null);
+    const until = last < 0 ? ' (no data yet)' : last < n - 1 ? ` (until ${localDay(hours[last]).slice(0, 3)} ${hours[last].slice(11)})` : '';
+    return h('span', {}, key(name), name.toUpperCase() + until);
+  }), h('span', {}, h('i', {class: 'dash'}), `GOOD up to ${limits[0]}, BAD above ${limits[1]}`), h('span', {}, h('i', {class: 'band'}), 'summit windows'));
+  $('wind-table').replaceChildren(h('table', {class: 'data'},
+    h('thead', {}, h('tr', {}, h('th', {scope: 'col'}, 'Time'), ...series.map(l => h('th', {scope: 'col'}, l.name.toUpperCase())))),
+    h('tbody', {}, ...hours.map((hour, i) => h('tr', {}, h('th', {scope: 'row'}, `${localDay(hour).slice(0, 3)} ${hour.slice(11)}`), ...series.map(l => h('td', {}, l.values[i] == null ? '–' : num(Math.round(l.values[i])))))))));
+}
+
+function drawTrend() {
+  const trend = D.trend, n = trend.length, unit = METRICS[metric];
+  const all = trend.flatMap(t => Object.values(t.windows).flatMap(w => Object.values(w.models).map(m => m[metric])));
+  const low = metric === 'feels' ? Math.floor(Math.min(-20, ...all) / 10) * 10 : 0;
+  const high = metric === 'feels' ? Math.max(0, Math.ceil(Math.max(0, ...all) / 10) * 10) : metric === 'wind' ? Math.ceil(Math.max(60, ...all) / 10) * 10 : Math.ceil(Math.max(2, ...all));
+  const {summit, slope} = D.limits;
+  const limitsOf = w => metric === 'wind' ? (w.place === 'summit' ? [summit.good_wind_kmh, summit.bad_wind_kmh] : [slope.bad_gust_kmh]) : metric === 'feels' && w.place === 'slope' ? [slope.cold_feels_like_c] : [];
+  $('trend-note').textContent = n > 1 ? `${n} updates so far, oldest on the left.` : 'Only one update so far. The lines grow with every new one.';
+  $('trend-legend').replaceChildren(...[...names().map(name => h('span', {}, key(name), name.toUpperCase())),
+    ...[['GOOD', 14], ['MAYBE', 9], ['BAD', 4]].map(([v, tall]) => h('span', {}, h('i', {class: 'bar', style: `height:${tall}px;background:var(--${v.toLowerCase()})`}), v)),
+    D.windows.some(w => limitsOf(w).length) ? h('span', {}, h('i', {class: 'dash'}), 'my limits') : ''].filter(Boolean));
+  // Build the cards first, so that every chart knows its real width.
+  const cards = D.windows.map(w => {
+    const figure = h('figure', {});
+    const what = {wind: w.place === 'summit' ? 'highest wind' : 'highest gust', feels: 'lowest feels-like', snow: 'total snow'}[metric];
+    return {w, figure, card: h('article', {class: 'card'}, h('div', {class: 'top'}, h('div', {}, h('h3', {}, `${w.day} ${w.short}`), h('p', {}, `${what}, ${unit}`)), badge(w.verdict)), figure)};
+  });
+  $('trend').replaceChildren(...cards.map(c => c.card));
+  for (const {w, figure} of cards) {
+    const W = figure.clientWidth, H = 142, L = 26, R = 6, T = 32, B = 18, slot = (W - L - R) / Math.max(n, 8);
+    const x = i => L + (i + .5) * slot, y = v => H - B - (v - low) / (high - low) * (H - T - B);
+    const rows = trend.map(t => t.windows[w.id] || {verdict: null, models: {}});
+    const svg = s('svg', {class: 'chart', viewBox: `0 0 ${W} ${H}`, height: H, tabindex: 0, role: 'img', 'aria-label': `How the forecast for ${w.day} ${w.short} changed from update to update: a verdict bar and one line per model. The same values are in the table below.`});
+    const tall = {GOOD: 22, MAYBE: 14, BAD: 6}, wide = Math.min(16, slot - 2);
+    rows.forEach((r, i) => svg.append(r.verdict
+      ? s('path', {d: `M${x(i) - wide / 2} 24v${3 - tall[r.verdict]}q0-3 3-3h${wide - 6}q3 0 3 3v${tall[r.verdict] - 3}z`, style: `fill:var(--${r.verdict.toLowerCase()})`})
+      : s('line', {class: 'axis', x1: x(i) - wide / 2, x2: x(i) + wide / 2, y1: 23.5, y2: 23.5})));
+    const limits = limitsOf(w).filter(v => v >= low && v <= high);
+    for (const v of [low, high]) svg.append(s('line', {class: v === low ? 'axis' : 'gridline', x1: L, x2: W - R, y1: y(v), y2: y(v)}));
+    for (const v of limits) svg.append(s('line', {class: 'limit', x1: L, x2: W - R, y1: y(v), y2: y(v)}), s('text', {class: 'strong', x: L - 6, y: y(v) + 4, 'text-anchor': 'end'}, num(v)));
+    for (const v of [low, high]) if (!limits.some(k => Math.abs(y(k) - y(v)) < 11)) svg.append(s('text', {x: L - 6, y: y(v) + 4, 'text-anchor': 'end'}, num(v)));
+    let free = 0, lastDay = '', lastMonth = '';
+    trend.forEach((t, i) => {
+      const p = parts(t.at), date = p.day + p.month;
+      if (date === lastDay) return;
+      lastDay = date;
+      const text = p.month === lastMonth ? p.day : `${p.day} ${p.month}`, left = Math.max(L, x(i) - 5);
+      if (left < free || left + text.length * 6.5 > W) return;
+      lastMonth = p.month; free = left + text.length * 6.5 + 6;
+      svg.append(s('text', {x: left, y: H - 4}, text));
+    });
+    const series = names().map(name => ({name, values: rows.map(r => r.models[name] ? r.models[name][metric] : null)}));
+    for (const {name, values} of series) svg.append(...lines(values, x, y, name));
+    for (const {name, values} of series) {
+      const last = values.findLastIndex(v => v != null);
+      if (last >= 0) svg.append(s('circle', {class: 'dot', cx: x(last), cy: y(values[last]), r: 4, style: `fill:${color(name)}`}));
+    }
+    figure.replaceChildren(svg);
+    hover(figure, svg, {
+      count: n, x, top: 26, bottom: H - B,
+      index: px => Math.floor((px - L) / slot),
+      dots: i => series.filter(l => l.values[i] != null).map(l => ({y: y(l.values[i]), color: color(l.name)})),
+      content: i => [h('p', {}, `${day(trend[i].at)}, ${clock(trend[i].at)}`), tipRow(null, rows[i].verdict || 'no verdict'), ...series.map(l => tipRow(l.name, l.values[i] == null ? 'no new value' : `${num(l.values[i])} ${unit}`))],
+    });
+  }
+  $('trend-table').replaceChildren(...D.windows.map(w => h('table', {class: 'data'},
+    h('caption', {}, `${w.day} ${w.short}, ${unit}`),
+    h('thead', {}, h('tr', {}, ...['Update', 'Verdict', ...names().map(k => k.toUpperCase())].map(t => h('th', {scope: 'col'}, t)))),
+    h('tbody', {}, ...trend.map(t => { const r = t.windows[w.id] || {models: {}}; return h('tr', {}, h('th', {scope: 'row'}, `${day(t.at)}, ${clock(t.at)}`), h('td', {}, r.verdict || '–'), ...names().map(k => h('td', {}, r.models[k] ? num(r.models[k][metric]) : '–'))); })))));
+}
+
+// ---------------------------------------------------------------- right now
+function drawNow() {
+  const {station, temperature, lifts} = D.sources, a = station.data, t = temperature.data, l = lifts.data;
+  const stat = (label, value, more) => h('div', {}, h('dt', {}, label), h('dd', {}, value, more ? h('small', {}, more) : null));
+  const far = m => m == null ? 'not reported' : m < 1000 ? `${m} m` : `${(m / 1000).toFixed(m < 10000 ? 1 : 0)} km`;
+  const summit = h('article', {class: 'card'}, h('h3', {}, 'Zugspitze summit'));
+  if (a) {
+    const sky = a.condition ? a.condition[0].toUpperCase() + a.condition.slice(1) : 'Not reported';
+    summit.append(h('p', {class: 'note'}, `DWD station at ${a.height.toLocaleString('en-GB')} m, measured ${clock(a.at)} (${age(a.at)})`),
+      h('dl', {class: 'stats'},
+        stat('Wind', a.wind == null ? 'not reported' : `${Math.round(a.wind)} km/h`, a.gust == null ? null : `gusts ${Math.round(a.gust)} km/h`),
+        t ? stat('Feels like', t.feels == null ? 'not reported' : `${num(Math.round(t.feels))} °C`, `air ${num(t.temp)} °C, measured ${clock(t.at)}`) : stat('Temperature', 'not reported'),
+        stat('Visibility', far(a.visibility)),
+        stat('Weather', sky, a.cloud == null ? null : `cloud cover ${a.cloud} %`)));
+  } else summit.append(h('p', {class: 'note'}, 'The station could not be read, and there is no earlier reading.'));
+
+  const link = h('a', {href: D.lifts_url}, 'zugspitze.de');
+  const card = h('article', {class: 'card'}, h('h3', {}, 'Lifts'));
+  if (lifts.ok) {
+    card.append(h('p', {class: 'note'}, `As listed on `, link, ` at ${clock(lifts.fetched_at)} (${age(lifts.fetched_at)})`));
+    for (const area of l) card.append(h('p', {class: 'area'}, area.title, h('span', {}, `${area.open} of ${area.total} open`)), h('ul', {class: 'lifts'}, ...area.lifts.map(x =>
+      h('li', {}, h('span', {}, x.title, h('small', {}, x.name)), h('span', {class: 'mark'}, x.state === 'unknown' ? null : icon(x.state === 'open' ? 'GOOD' : 'BAD'), x.state, x.hours ? h('small', {}, x.hours) : null)))));
+  } else {
+    card.append(h('p', {class: 'reason'}, h('b', {}, 'Unknown. '), 'The resort page could not be read. Check ', link, '.'));
+    if (l) card.append(h('p', {class: 'note'}, `At ${clock(lifts.fetched_at)} on ${day(lifts.fetched_at)}: ` + l.map(area => `${area.title} had ${area.open} of ${area.total} lifts open`).join(', ') + '.'));
+  }
+  $('now').replaceChildren(summit, card);
+}
+
+// ---------------------------------------------------------------- loading
+function draw() { document.body.classList.add('ready'); drawHead(); drawAlerts(); drawWindows(); drawLimits(); drawWind(); drawTrend(); drawNow(); }
+
+async function load() {
+  try {
+    const answer = await fetch(`data/latest.json?t=${Math.floor(Date.now() / 6e4)}`, {cache: 'no-store'});
+    if (!answer.ok) throw new Error(answer.status);
+    D = await answer.json();
+    loadedAt = Date.now();
+    draw();
+  } catch (error) {
+    if (D) return draw();
+    $('advice').textContent = 'The forecast could not be loaded';
+    $('why').textContent = 'Check your connection and reload the page.';
+    console.error(error);
+  }
+}
+$('metric').addEventListener('change', e => { metric = e.target.value; drawTrend(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - loadedAt > 3e5) load(); });
+setInterval(load, 6e5);
+let width = innerWidth, wait;
+addEventListener('resize', () => { if (innerWidth === width || !D) return; width = innerWidth; clearTimeout(wait); wait = setTimeout(() => { drawWindows(); drawWind(); drawTrend(); }, 120); });
+load();
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 {
- "updated_at": "2026-12-28T21:22:46Z",
- "previous_at": null,
+ "updated_at": "2026-12-28T21:39:50Z",
+ "previous_at": "2026-12-28T21:22:46Z",
  "stop_at": "2027-01-05T20:00:00+01:00",
  "stale_after_hours": 8,
  "recommendation": {
@@ -290,7 +290,7 @@
   "ecmwf": {
    "name": "ECMWF forecast",
    "ok": true,
-   "fetched_at": "2026-12-28T21:22:46Z",
+   "fetched_at": "2026-12-28T21:39:50Z",
    "data": {
     "summit": {
      "wind": [ 21.1, 21.2, 21.9, 23.3, 24.5, 25.7, 26.3, 27.1, 27.3, 27.2, 26.9, 26.9, 25.6, 24.7, 22.8, 19.6, 16.7, 13.3, 9.3, 5.7, 2.8, 5.3, 9.7, 14.5, 18.8, 23.0, 25.9, 28.1, 29.9, 31.0, 31.7, 30.4, 27.3, 22.6, 18.8, 15.9, 14.1, 14.5, 15.7, 17.6, 19.9, 22.6, 25.5, 27.9, 28.5, 27.4, 27.0, 26.8 ],
@@ -314,7 +314,7 @@
   "icon": {
    "name": "ICON forecast",
    "ok": true,
-   "fetched_at": "2026-12-28T21:22:46Z",
+   "fetched_at": "2026-12-28T21:39:50Z",
    "data": {
     "summit": {
      "wind": [ 45.0, 42.5, 40.7, 39.3, 38.0, 37.3, 37.4, 37.0, 35.0, 31.1, 28.0, 26.2, 25.2, 24.5, 23.0, 21.7, 19.9, 18.8, 18.9, 19.3, 18.9, 17.6, 15.4, 11.9, 8.3, 6.9, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null ],
@@ -338,7 +338,7 @@
   "gfs": {
    "name": "GFS forecast",
    "ok": true,
-   "fetched_at": "2026-12-28T21:22:46Z",
+   "fetched_at": "2026-12-28T21:39:50Z",
    "data": {
     "summit": {
      "wind": [ 54.9, 55.3, 55.8, 56.2, 53.6, 47.6, 38.9, 31.6, 25.6, 21.1, 18.9, 17.6, 17.2, 17.7, 18.0, 16.9, 13.9, 8.4, 10.3, 16.8, 18.0, 18.3, 18.6, 19.3, 23.2, 29.5, 33.1, 36.3, 40.2, 47.0, 55.0, 58.7, 56.2, 50.5, 42.3, 29.8, 15.6, 9.5, 18.6, 35.7, 48.5, 50.5, 48.0, 47.1, 50.4, 55.9, 59.1, 59.0 ],
@@ -362,14 +362,14 @@
   "station": {
    "name": "Summit station",
    "ok": true,
-   "fetched_at": "2026-12-28T21:22:46Z",
+   "fetched_at": "2026-12-28T21:39:50Z",
    "data": {
     "station": "Zugspitze",
     "height": 2956,
-    "at": "2026-12-28T21:00:00Z",
-    "wind": 28.8,
-    "gust": 52.9,
-    "visibility": 105,
+    "at": "2026-12-28T21:30:00Z",
+    "wind": 32.4,
+    "gust": 49.3,
+    "visibility": 93,
     "cloud": 100,
     "condition": "snow"
    }
@@ -377,17 +377,17 @@
   "temperature": {
    "name": "Summit temperature",
    "ok": true,
-   "fetched_at": "2026-12-28T21:22:46Z",
+   "fetched_at": "2026-12-28T21:39:50Z",
    "data": {
-    "at": "2026-12-28T20:00:00Z",
-    "temp": -8.0,
-    "feels": -17.8
+    "at": "2026-12-28T21:00:00Z",
+    "temp": -8.1,
+    "feels": -16.9
    }
   },
   "lifts": {
    "name": "Lift status",
    "ok": true,
-   "fetched_at": "2026-12-28T21:22:46Z",
+   "fetched_at": "2026-12-28T21:39:50Z",
    "data": [
     {
      "title": "Zugspitze",
@@ -443,11 +443,106 @@
   }
  },
  "changes": [
-  "first update, nothing to compare with yet"
+  "no verdict changed, and the numbers barely moved"
  ],
  "trend": [
   {
    "at": "2026-12-28T21:22:46Z",
+   "windows": {
+    "mon_summit": {
+     "verdict": "MAYBE",
+     "models": {
+      "ecmwf": {
+       "verdict": "GOOD",
+       "wind": 27,
+       "feels": -27,
+       "snow": 0.0,
+       "cloud": 0
+      },
+      "icon": {
+       "verdict": "BAD",
+       "wind": 35,
+       "feels": -30,
+       "snow": 1.8,
+       "cloud": 100
+      },
+      "gfs": {
+       "verdict": "MAYBE",
+       "wind": 26,
+       "feels": -30,
+       "snow": 0.0,
+       "cloud": 50
+      }
+     }
+    },
+    "mon_lesson": {
+     "verdict": "MAYBE",
+     "models": {
+      "ecmwf": {
+       "verdict": "GOOD",
+       "wind": 13,
+       "feels": -13,
+       "snow": 0.0,
+       "cloud": 33
+      },
+      "icon": {
+       "verdict": "MAYBE",
+       "wind": 22,
+       "feels": -9,
+       "snow": 0.6,
+       "cloud": 98
+      },
+      "gfs": {
+       "verdict": "GOOD",
+       "wind": 8,
+       "feels": -11,
+       "snow": 0.0,
+       "cloud": 62
+      }
+     }
+    },
+    "tue_summit": {
+     "verdict": "MAYBE",
+     "models": {
+      "ecmwf": {
+       "verdict": "GOOD",
+       "wind": 27,
+       "feels": -14,
+       "snow": 0.0,
+       "cloud": 0
+      },
+      "gfs": {
+       "verdict": "BAD",
+       "wind": 56,
+       "feels": -25,
+       "snow": 0.6,
+       "cloud": 100
+      }
+     }
+    },
+    "tue_practice": {
+     "verdict": "MAYBE",
+     "models": {
+      "ecmwf": {
+       "verdict": "MAYBE",
+       "wind": 31,
+       "feels": -17,
+       "snow": 0.1,
+       "cloud": 78
+      },
+      "gfs": {
+       "verdict": "MAYBE",
+       "wind": 12,
+       "feels": -11,
+       "snow": 1.3,
+       "cloud": 99
+      }
+     }
+    }
+   }
+  },
+  {
+   "at": "2026-12-28T21:39:50Z",
    "windows": {
     "mon_summit": {
      "verdict": "MAYBE",
